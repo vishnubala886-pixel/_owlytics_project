@@ -1,0 +1,150 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room | OWLYTICS</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Helvetica, sans-serif; }
+        body { background-color: #0b141a; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .chat-main-container { width: 100%; height: 100vh; display: flex; flex-direction: column; background-color: #222e35; position: relative; }
+        .chat-custom-header { background-color: #202c33; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2f3b43; z-index: 10; }
+        .header-left-box { display: flex; align-items: center; gap: 15px; }
+        .back-arrow-btn { color: #aebac1; text-decoration: none; cursor: pointer; display: flex; align-items: center; }
+        .back-arrow-btn:hover { color: orange; }
+        .freelancer-chat-avatar { width: 45px; height: 45px; border-radius: 50%; background: #333; border: 2px solid orange; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .freelancer-meta-details { display: flex; flex-direction: column; }
+        .freelancer-meta-details h3 { color: #e9edef; font-size: 16.5px; font-weight: 500; }
+        .freelancer-meta-details p { color: orange; font-size: 13px; margin-top: 2px; font-weight: bold; text-transform: uppercase; }
+        .header-right-icons { display: flex; gap: 20px; color: #aebac1; }
+        .chat-body-screen { flex: 1; padding: 20px 5%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-blend-mode: overlay; background-color: #0b141a; }
+        .msg-bubble { padding: 8px 12px; border-radius: 0px 10px 10px 10px; max-width: 65%; font-size: 14.5px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,0.2); position: relative; }
+        .msg-bubble.incoming-bot { background-color: #202c33; color: #e9edef; align-self: flex-start; }
+        .msg-bubble.outgoing-user { background-color: #005c4b; color: #e9edef; align-self: flex-end; border-radius: 10px 10px 0px 10px; }
+        .msg-time-stamp { display: block; text-align: right; font-size: 11px; color: #8696a0; margin-top: 4px; }
+        .outgoing-user .msg-time-stamp { color: #86ca9e; }
+        .chat-footer-input-bar { background-color: #202c33; padding: 10px 16px; display: flex; align-items: center; gap: 15px; border-top: 1px solid #2f3b43; }
+        .footer-action-icons { color: #aebac1; display: flex; gap: 15px; }
+        .chat-input-wrapper-field { flex: 1; }
+        .chat-input-wrapper-field input { width: 100%; padding: 12px 20px; background-color: #2a3942; border: none; border-radius: 8px; color: #e9edef; outline: none; font-size: 15px; }
+        .send-msg-btn-circle { width: 45px; height: 45px; background-color: #00a884; color: white; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .send-msg-btn-circle:hover { background-color: orange; color: black; }
+    </style>
+</head>
+<body>
+    <div class="chat-main-container">
+        <div class="chat-custom-header">
+            <div class="header-left-box">
+                <a href="{% url 'freelancers_dashboard' %}" class="back-arrow-btn"><i class="material-icons">arrow_back</i></a>
+                <div class="freelancer-chat-avatar"><i class="material-icons" style="color: orange; font-size: 28px;">account_circle</i></div>
+                <div class="freelancer-meta-details">
+                    <h3 id="chatTargetName">Freelancer</h3>
+                    <p id="chatTargetRole">Specialist</p>
+                </div>
+            </div>
+            <div class="header-right-icons"><i class="material-icons">videocam</i><i class="material-icons">call</i><i class="material-icons">more_vert</i></div>
+        </div>
+
+        <div class="chat-body-screen" id="chatMessageFlowContainer">
+            </div>
+
+        <div class="chat-footer-input-bar">
+            <div class="footer-action-icons"><i class="material-icons">sentiment_satisfied_alt</i><i class="material-icons">attach_file</i></div>
+            <div class="chat-input-wrapper-field"><input type="text" id="userInputMsgText" placeholder="Type a message" onkeypress="handleInputKeyPressEvent(event)"></div>
+            <button class="send-msg-btn-circle" onclick="sendMessageToServerFlow()"><i class="material-icons">send</i></button>
+        </div>
+    </div>
+
+    <script>
+        let freelancerName = "";
+
+        $(document).ready(function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            freelancerName = urlParams.get('name') || "Freelancer";
+            $('#chatTargetName').text(freelancerName);
+            
+            let role = "Verified Specialist";
+            if(freelancerName.toLowerCase().includes("gowtham")) role = "Full Stack Developer";
+            else if(freelancerName.toLowerCase().includes("vimal")) role = "UI/UX Designer";
+            $('#chatTargetRole').text(role);
+
+            // Trigger Real-time Polling interval loop every 2 seconds
+            fetchChatPackets();
+            setInterval(fetchChatPackets, 2000);
+        });
+
+        // FETCH CHAT REALTIME ENGINE
+        function fetchChatPackets() {
+            $.ajax({
+                type: 'GET',
+                url: "{% url 'get_chat_messages' %}",
+                data: { 'freelancer_name': freelancerName },
+                success: function(response) {
+                    if(response.status === 'success') {
+                        let htmlBuffer = "";
+                        // Static welcoming flow insert
+                        htmlBuffer += `
+                            <div class="msg-bubble incoming-bot">
+                                <p>Hi! Let's discuss your custom project milestones here with <b>${freelancerName}</b>! 🤝</p>
+                            </div>
+                        `;
+                        
+                        response.chats.forEach(chat => {
+                            // User Message packet render
+                            htmlBuffer += `
+                                <div class="msg-bubble outgoing-user">
+                                    <p>${chat.user_message}</p>
+                                    <span class="msg-time-stamp">${chat.time}</span>
+                                </div>
+                            `;
+                            // Admin Reply packet trace loop
+                            if(chat.admin_reply) {
+                                htmlBuffer += `
+                                    <div class="msg-bubble incoming-bot">
+                                        <p><b>[Reply]:</b> ${chat.admin_reply}</p>
+                                        <span class="msg-time-stamp">${chat.time}</span>
+                                    </div>
+                                `;
+                            }
+                        });
+                        
+                        // Check screen mismatch to prevent jumping scroll focus trigger
+                        let currentBox = document.getElementById("chatMessageFlowContainer");
+                        let isScrolledToBottom = currentBox.scrollHeight - currentBox.clientHeight <= currentBox.scrollTop + 100;
+                        
+                        $('#chatMessageFlowContainer').html(htmlBuffer);
+                        if(isScrolledToBottom) { currentBox.scrollTop = currentBox.scrollHeight; }
+                    }
+                }
+            });
+        }
+
+        function sendMessageToServerFlow() {
+            const inputField = document.getElementById('userInputMsgText');
+            const text = inputField.value.trim();
+            if(text !== "") {
+                $.ajax({
+                    type: 'POST',
+                    url: "{% url 'send_chat_message' %}",
+                    data: {
+                        'message_text': text,
+                        'freelancer_name': freelancerName,
+                        'csrfmiddlewaretoken': '{{ csrf_token }}'
+                    },
+                    success: function(response) {
+                        if(response.status === 'success') {
+                            inputField.value = "";
+                            fetchChatPackets();
+                        }
+                    }
+                });
+            }
+        }
+
+        function handleInputKeyPressEvent(e) { if (e.key === 'Enter') sendMessageToServerFlow(); }
+    </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | OWLYTICS</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; background: #111; font-family: 'Segoe UI', sans-serif; }
+        .parent { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .child { width: 100%; max-width: 600px; color: orange; border: 1px solid #333; padding: 30px; border-radius: 15px; box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.5); }
+        
+        .profile-upload { text-align: center; margin-bottom: 25px; background: transparent; }
+        #imagePreview { width: 110px; height: 110px; border-radius: 50%; border: 2px dashed orange; margin: 0 auto 15px; overflow: hidden; background: #222; display: flex; align-items: center; justify-content: center; }
+        #imagePreview img { width: 100%; height: 100%; object-fit: cover; }
+        .upload-btn { background: #222; color: orange; padding: 8px 15px; border-radius: 5px; cursor: pointer; border: 1px solid orange; font-size: 13px; }
+
+        .form-section { background: transparent; margin-bottom: 20px; text-align: left; }
+        label { display: block; color: wheat; margin-bottom: 8px; background: transparent; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #444; border-radius: 5px; background: #222; color: white; outline: none; }
+        
+        .btn-group { display: flex; gap: 15px; background: transparent; margin-top: 10px; }
+        .save-btn { background: orange; color: #111; padding: 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; flex: 2; transition: 0.3s; }
+        .cancel-btn { background: #333; color: white; text-decoration: none; padding: 15px; border-radius: 5px; text-align: center; flex: 1; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="parent">
+    <div class="child">
+        <h2 style="background: transparent; color: orange; margin-bottom: 25px; text-align: center;">Update Freelancer</h2>
+
+        <!-- enctype is CRITICAL for profile pic to save -->
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="profile-upload">
+                <div id="imagePreview">
+                    {% if f.profile_pic %}
+                        <img src="{{ f.profile_pic.url }}" id="img_out">
+                    {% else %}
+                        <i class="material-icons" style="color: #444; background: transparent; font-size: 50px;">account_circle</i>
+                    {% endif %}
+                </div>
+                <label for="profile_pic_input" class="upload-btn">Change Photo</label>
+                <input type="file" id="profile_pic_input" name="profile_pic" accept="image/*" style="display: none;" onchange="previewImage(event)">
+            </div>
+
+            <div class="form-section">
+                <label>Full Name</label>
+                <input type="text" name="name" value="{{ f.name }}" required>
+
+                <label>Email</label>
+                <input type="email" name="email" value="{{ f.email }}" required>
+
+                <label>Role</label>
+                <select name="role">
+                    <option value="Full Stack Developer" {% if f.role == "Full Stack Developer" %}selected{% endif %}>Full Stack Developer</option>
+                    <option value="UI/UX Designer" {% if f.role == "UI/UX Designer" %}selected{% endif %}>UI/UX Designer</option>
+                    <option value="Digital Marketer" {% if f.role == "Digital Marketer" %}selected{% endif %}>Digital Marketer</option>
+                </select>
+
+                <label>Experience</label>
+                <select name="experience">
+                    <option value="Entry Level" {% if f.experience == "Entry Level" %}selected{% endif %}>Entry Level</option>
+                    <option value="Mid Level" {% if f.experience == "Mid Level" %}selected{% endif %}>Mid Level</option>
+                    <option value="Senior Level" {% if f.experience == "Senior Level" %}selected{% endif %}>Senior Level</option>
+                </select>
+
+                <label>Skills</label>
+                <input type="text" name="skills" value="{{ f.skills }}">
+
+                <label>Hourly Rate ($)</label>
+                <input type="number" name="rate" value="{{ f.rate }}">
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="save-btn">Update Profile</button>
+                <a href="{% url 'freelancer_list' %}" class="cancel-btn">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function previewImage(event) {
+        var reader = new FileReader();
+        reader.onload = function() {
+            var output = document.getElementById('imagePreview');
+            output.innerHTML = '<img src="' + reader.result + '">';
+        };
+        reader.readAsDataURL(event.target.files[0]);
+    }
+</script>
+
+</body>
+</html>

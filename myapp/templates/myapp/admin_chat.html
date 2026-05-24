@@ -1,0 +1,249 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Chat Dashboard | OWLYTICS</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #0b141a; height: 100vh; color: white; display: flex; overflow: hidden; }
+
+        .admin-chat-sidebar {
+            width: 35%;
+            background-color: #111b21;
+            border-right: 1px solid #222e35;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            background-color: #202c33;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #2f3b43;
+        }
+        .sidebar-header h2 { font-size: 18px; color: orange; }
+        .back-dashboard-btn { color: #aebac1; text-decoration: none; font-size: 13px; border: 1px solid #333; padding: 5px 12px; border-radius: 4px; }
+        .back-dashboard-btn:hover { background: orange; color: black; }
+        
+        .chat-threads-list { flex: 1; overflow-y: auto; }
+        .thread-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #222e35;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .thread-item:hover, .thread-item.active { background-color: #2a3942; }
+        .thread-avatar { width: 40px; height: 40px; background: #222; border: 1px solid orange; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: orange; }
+        
+        .thread-info { flex: 1; min-width: 0; }
+        .thread-info h4 { font-size: 14.5px; color: #e9edef; font-weight: 500; }
+        .thread-info p { font-size: 12px; color: #8696a0; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        /* FIX: ROLE DISPLAY TEXT OPTIMIZED TO SHOW FULL STRINGS WITHOUT CLIPPING */
+        .thread-role { 
+            font-size: 10px; 
+            color: orange; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            margin-top: 2px;
+            display: block;
+            letter-spacing: 0.5px;
+        }
+
+        .admin-chat-window-pane {
+            flex: 1;
+            background-color: #222e35;
+            display: flex;
+            flex-direction: column;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-blend-mode: overlay;
+        }
+        .chat-window-header {
+            background-color: #202c33;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #2f3b43;
+        }
+        .chat-window-header h3 { font-size: 16px; color: #e9edef; font-weight: 500; }
+        
+        .messages-display-flow { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background-color: rgba(11, 20, 26, 0.94); }
+        .msg-bubble { padding: 8px 12px; border-radius: 0px 10px 10px 10px; max-width: 65%; font-size: 14px; line-height: 1.45; box-shadow: 0 1px 1px rgba(0,0,0,0.2); align-self: flex-start; background-color: #202c33; color: #e9edef; }
+        .msg-bubble.admin-sent { background-color: #005c4b; color: #e9edef; align-self: flex-end; border-radius: 10px 10px 0px 10px; }
+        .msg-meta-stamp { display: block; font-size: 10px; color: #8696a0; margin-top: 4px; text-align: right; }
+        
+        .chat-window-footer-input { background-color: #202c33; padding: 10px 20px; display: flex; align-items: center; gap: 15px; border-top: 1px solid #2f3b43; }
+        .chat-window-footer-input input { flex: 1; padding: 12px 20px; background-color: #2a3942; border: none; border-radius: 8px; color: #e9edef; outline: none; font-size: 14.5px; }
+        .chat-window-footer-input button { width: 45px; height: 45px; background-color: #00a884; color: white; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .chat-window-footer-input button:hover { background-color: orange; color: black; }
+        
+        .no-active-pane-placeholder { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #8696a0; background-color: #111b21; gap: 10px; }
+        .no-active-pane-placeholder i { font-size: 48px; color: orange; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-chat-sidebar">
+        <div class="sidebar-header">
+            <h2>Admin Chat Hub</h2>
+            <a href="{% url 'freelancer_list' %}" class="back-dashboard-btn">Main Admin</a>
+        </div>
+        <div class="chat-threads-list" id="chatThreadsContainerBlock">
+            </div>
+    </div>
+
+    <div class="admin-chat-window-pane" id="activeChatPaneWindow" style="display: none;">
+        <div class="chat-window-header">
+            <div class="thread-avatar"><i class="material-icons">account_circle</i></div>
+            <h3 id="paneTargetHeaderTitle">Freelancer Name</h3>
+        </div>
+        <div class="messages-display-flow" id="paneMessageFlowDisplayBox">
+            </div>
+        <div class="chat-window-footer-input">
+            <input type="text" id="adminReplyMsgInputFieldText" placeholder="Type a response..." onkeypress="handleAdminKeyboardEnterEvent(event)">
+            <button onclick="transmitAdminReplyToServerPacket()"><i class="material-icons">send</i></button>
+        </div>
+    </div>
+
+    <div class="no-active-pane-placeholder" id="placeholderActivePaneState">
+        <i class="material-icons">chat</i>
+        <p>Select any registered freelancer from the sidebar to chat.</p>
+    </div>
+
+    <script>
+        let selectedFreelancerContextName = "";
+
+        $(document).ready(function() {
+            refreshAdminThreadPipes();
+            // Async sync loop thread mapping list context every 3 seconds
+            setInterval(refreshAdminThreadPipes, 3000);
+            
+            // Fast polling loop to refresh message stream inside thread every 2 seconds
+            setInterval(fetchTargetPaneTimelinePackets, 2000);
+        });
+
+        // REFRESH REGISTERED LIST INDEX SIDEBAR
+        function refreshAdminThreadPipes() {
+            $.ajax({
+                type: 'GET',
+                url: "{% url 'get_admin_chat_threads' %}",
+                success: function(response) {
+                    if(response.status === 'success') {
+                        let listBuffer = "";
+                        response.threads.forEach(thread => {
+                            let activeClass = (selectedFreelancerContextName === thread.freelancer_name) ? "active" : "";
+                            listBuffer += `
+                                <div class="thread-item ${activeClass}" onclick="loadActiveChatPaneScope('${thread.freelancer_name}')">
+                                    <div class="thread-avatar"><i class="material-icons">account_circle</i></div>
+                                    <div class="thread-info">
+                                        <h4>${thread.freelancer_name}</h4>
+                                        <span class="thread-role">${thread.role}</span>
+                                        <p style="margin-top: 5px;">${thread.latest_msg}</p>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        $('#chatThreadsContainerBlock').html(listBuffer);
+                    }
+                }
+            });
+        }
+
+        // SET SELECTED WINDOW CONTEXT ACTIVE VIEW
+        function loadActiveChatPaneScope(targetName) {
+            selectedFreelancerContextName = targetName;
+            
+            $('#placeholderActivePaneState').hide();
+            $('#activeChatPaneWindow').css('display', 'flex');
+            $('#paneTargetHeaderTitle').html(`Chat with: <b>${targetName}</b>`);
+            
+            // Highlight active side element row state right away
+            $('.thread-item').removeClass('active');
+            $(`.thread-item:contains('${targetName}')`).addClass('active');
+
+            fetchTargetPaneTimelinePackets();
+        }
+
+        // LOAD INDIVIDUAL CHAT LOG PACKETS
+        function fetchTargetPaneTimelinePackets() {
+            if(!selectedFreelancerContextName) return;
+            $.ajax({
+                type: 'GET',
+                url: "{% url 'get_chat_messages' %}",
+                data: { 'freelancer_name': selectedFreelancerContextName },
+                success: function(response) {
+                    if(response.status === 'success') {
+                        let htmlFlow = "";
+                        
+                        if(response.chats.length === 0) {
+                            htmlFlow = `<p style="text-align:center; color:#555; padding-top:20px; font-size:13px;">No communication packet logged yet with ${selectedFreelancerContextName}.</p>`;
+                        }
+
+                        response.chats.forEach(chat => {
+                            if(chat.user_message !== "[Initial Admin Note]") {
+                                htmlFlow += `
+                                    <div class="msg-bubble">
+                                        <p>${chat.user_message}</p>
+                                        <span class="msg-meta-stamp">${chat.time}</span>
+                                    </div>
+                                `;
+                            }
+                            if(chat.admin_reply) {
+                                htmlFlow += `
+                                    <div class="msg-bubble admin-sent">
+                                        <p>${chat.admin_reply}</p>
+                                        <span class="msg-meta-stamp">${chat.time}</span>
+                                    </div>
+                                `;
+                            }
+                        });
+                        
+                        let flowBox = document.getElementById("paneMessageFlowDisplayBox");
+                        let isScrolledToBottom = flowBox.scrollHeight - flowBox.clientHeight <= flowBox.scrollTop + 150;
+                        
+                        $('#paneMessageFlowDisplayBox').html(htmlFlow);
+                        if(isScrolledToBottom) { flowBox.scrollTop = flowBox.scrollHeight; }
+                    }
+                }
+            });
+        }
+
+        // DEPATCH RESPONSE ROUTE BUFFER BACK TO DB
+        function transmitAdminReplyToServerPacket() {
+            const inputRef = document.getElementById('adminReplyMsgInputFieldText');
+            const dataText = inputRef.value.trim();
+
+            if(dataText !== "" && selectedFreelancerContextName) {
+                $.ajax({
+                    type: 'POST',
+                    url: "{% url 'send_chat_message' %}",
+                    data: {
+                        'message_text': dataText,
+                        'freelancer_name': selectedFreelancerContextName,
+                        'is_admin': 'true',
+                        'csrfmiddlewaretoken': '{{ csrf_token }}'
+                    },
+                    success: function(response) {
+                        if(response.status === 'success') {
+                            inputRef.value = "";
+                            fetchTargetPaneTimelinePackets();
+                            refreshAdminThreadPipes();
+                        }
+                    }
+                });
+            }
+        }
+
+        function handleAdminKeyboardEnterEvent(e) { if(e.key === 'Enter') transmitAdminReplyToServerPacket(); }
+    </script>
+</body>
+</html>

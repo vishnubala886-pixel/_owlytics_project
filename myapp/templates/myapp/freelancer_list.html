@@ -1,0 +1,129 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Freelancer Database | Admin Panel</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #0f0f0f; color: #eee; padding: 40px; text-align: center; }
+        .login-container { background: #1a1a1a; padding: 40px; border-radius: 12px; display: inline-block; border: 1px solid orange; box-shadow: 0 0 20px rgba(255, 165, 0, 0.2); margin-top: 50px; }
+        input[type="password"], .reply-input { padding: 12px; border-radius: 6px; border: 1px solid #333; background: #000; color: white; outline: none; }
+        button, .reply-btn { background: orange; color: black; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .table-container { width: 100%; overflow-x: auto; margin-top: 30px; border-radius: 8px; border: 1px solid #333; margin-bottom: 50px; }
+        table { width: 100%; border-collapse: collapse; background: #1a1a1a; min-width: 1250px; }
+        th, td { padding: 15px; border: 1px solid #333; text-align: left; font-size: 14px; vertical-align: middle; }
+        th { background: orange; color: black; text-transform: uppercase; }
+        tr:hover { background: #252525; }
+        .btn-link { color: orange; text-decoration: none; border: 1px solid orange; padding: 6px 12px; border-radius: 4px; font-size: 12px; }
+        .action-btns { display: flex; gap: 8px; }
+        .edit-btn { color: #3498db; text-decoration: none; border: 1px solid #3498db; padding: 6px 12px; border-radius: 4px; font-size: 12px; }
+        .delete-btn { color: #e74c3c; border: 1px solid #e74c3c; padding: 6px 12px; border-radius: 4px; font-size: 12px; background: transparent; cursor: pointer; }
+        .reply-input { width: 75%; margin-right: 5px; }
+        .reply-btn { background: #00a884; color: white; }
+        .admin-profile-img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid orange; }
+    </style>
+</head>
+<body>
+
+    {% if not access %}
+    <div class="login-container">
+        <h2 style="color: orange; margin-bottom: 10px;">Admin Panel</h2>
+        <form method="POST" action="{% url 'freelancer_list' %}">
+            {% csrf_token %}
+            <input type="password" name="password" placeholder="Admin Password" required><br><br>
+            <button type="submit">Unlock Database</button>
+        </form>
+        {% if error %}<p style="color: #e74c3c; margin-top: 15px;">{{ error }}</p>{% endif %}
+    </div>
+    
+    {% else %}
+    <div style="display: flex; justify-content: space-between; max-width: 1400px; margin: 0 auto; align-items: center;">
+        <h2 style="color: orange;">Admin Control Center</h2>
+        <div style="display: flex; gap: 15px;">
+            <a href="{% url 'admin_chat_dashboard_view' %}" style="color: black; background: orange; font-weight: bold; text-transform: uppercase; text-decoration: none; padding: 10px 25px; border-radius: 50px; font-size: 13px;">Open Chat Hub</a>
+            <a href="{% url 'freelancers_dashboard' %}" style="color: orange; text-decoration: none; border: 1px solid orange; padding: 10px 25px; border-radius: 50px; font-size: 13px; text-transform: uppercase; font-weight: bold;">View Dashboard</a>
+        </div>
+    </div>
+
+    <div class="table-container" style="max-width: 1400px; margin: 30px auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Name</th>
+                    <th>Email Address</th>
+                    <th>Contact Phone</th>
+                    <th>Position</th>
+                    <th>Exp</th>
+                    <th>Timing</th>
+                    <th>Skills</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in freelancers %}
+                <tr>
+                    <td>{% if f.profile_pic %}<img src="{{ f.profile_pic.url }}" class="admin-profile-img">{% endif %}</td>
+                    <td style="font-weight: bold; color: wheat;">{{ f.name }}</td>
+                    
+                    <td style="color: #3498db;">{{ f.email }}</td>
+                    <td style="color: orange; font-weight: bold;">{{ f.phone_number }}</td>
+                    
+                    <td>{{ f.role }}</td>
+                    <td>{{ f.experience }}</td>
+                    <td style="color: lime;">{{ f.available_timing }}</td>
+                    <td style="font-size: 11px; max-width: 150px;">{{ f.skills }}</td>
+                    <td>
+                        <div class="action-btns">
+                            <a href="{% url 'edit_freelancer' f.id %}" class="edit-btn">Edit</a>
+                            <form action="{% url 'delete_freelancer' f.id %}" method="POST" onsubmit="return confirm('Are you sure?')" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="delete-btn">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 style="color: orange; text-align: left; max-width: 1400px; margin: 40px auto 10px auto;">Interactive Web Server Chat Logs</h2>
+    <div class="table-container" style="max-width: 1400px; margin: 0 auto;">
+        <table>
+            <thead><tr><th>Timestamp</th><th>Client Payload Packet</th><th>Admin Action / Reply Gateway</th></tr></thead>
+            <tbody>
+                {% for msg in chat_messages %}
+                <tr>
+                    <td style="color: wheat;">{{ msg.created_at|date:"d M Y - h:i A" }}</td>
+                    <td>{{ msg.user_message }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; width: 100%;">
+                            <input type="text" class="reply-input" id="reply_field_{{ msg.id }}" placeholder="Type response..." value="{{ msg.admin_reply|default:'' }}">
+                            <button class="reply-btn" onclick="submitAdminReplyPacket('{{ msg.id }}')">Send</button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <script>
+        function submitAdminReplyPacket(msgId) {
+            let text = $(`#reply_field_${msgId}`).val().trim();
+            if (text !== "") {
+                $.ajax({
+                    type: 'POST', url: "{% url 'send_chat_message' %}",
+                    data: { 'message_text': text, 'msg_id': msgId, 'is_admin': 'true', 'csrfmiddlewaretoken': '{{ csrf_token }}' },
+                    success: function(response) { if(response.status === 'success') alert("Reply stream updated!"); }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

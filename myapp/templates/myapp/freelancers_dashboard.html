@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | OWLYTICS</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { padding: 40px 20px; color: white; background: #111; min-height: 100vh; }
+        .dashboard-header { text-align: center; margin-bottom: 40px; }
+        .dashboard-header h1 { color: orange; font-size: 32px; }
+        .freelancer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; max-width: 1200px; margin: 0 auto; }
+        .card { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; overflow: hidden; position: relative; text-align: center; }
+        .banner-box { width: 100%; height: 100px; background: #222; overflow: hidden; }
+        .banner-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .img-wrapper { width: 90px; height: 90px; margin: -45px auto 10px; position: relative; z-index: 5; }
+        .img-wrapper img { width: 100%; height: 100%; border-radius: 50%; border: 4px solid #1a1a1a; object-fit: cover; background: #333; display: block; }
+        .details { padding: 10px 20px 25px; }
+        .details h3 { color: orange; font-size: 20px; margin-bottom: 5px; }
+        .details p { color: #888; font-size: 14px; margin-bottom: 10px; }
+        .skills-section { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 15px; }
+        .s-tag { background: #333; color: wheat; padding: 4px 10px; border-radius: 4px; font-size: 11px; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        /* FIX: STYLE TIMING CHIP */
+        .timing-chip { color: orange; font-weight: bold; font-size: 13px; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .btn-action-group { display: flex; gap: 10px; justify-content: center; width: 100%; align-items: center; }
+        .view-btn { flex: 1; background: orange; color: #111; padding: 12px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 13px; cursor: pointer; border: none; }
+        .view-btn:hover { background: wheat; }
+        .ask-chat-btn { width: 43px; height: 43px; background: #222; color: orange; border: 1px solid orange; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+        .ask-chat-btn:hover { background: orange; color: black; box-shadow: 0 0 15px orange; }
+        
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 100; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-box { width: 75vw; height: 75vh; background: #151515; border: 1px solid orange; border-radius: 16px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+        .close-modal { position: absolute; top: 15px; right: 20px; color: white; cursor: pointer; font-size: 30px; z-index: 110; background: rgba(0,0,0,0.5); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .modal-body { width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; }
+        .modal-banner { width: 100%; height: 220px; background: #222; }
+        .modal-banner img { width: 100%; height: 100%; object-fit: cover; }
+        .modal-profile-wrapper { width: 130px; height: 130px; margin: -65px auto 15px auto; position: relative; z-index: 105; }
+        .modal-profile-wrapper img { width: 100%; height: 100%; border-radius: 50%; border: 5px solid #151515; object-fit: cover; background: #333; }
+        .modal-info { padding: 0 40px 40px 40px; text-align: center; }
+        .modal-info h2 { color: orange; font-size: 32px; margin-bottom: 5px; }
+        .modal-info .m-role { color: wheat; font-size: 18px; font-weight: 500; margin-bottom: 15px; }
+        .profile-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; max-width: 800px; margin: 25px auto 0 auto; text-align: left; background: #1a1a1a; padding: 25px; border-radius: 10px; }
+        .detail-item strong { color: orange; font-size: 13px; display: block; text-transform: uppercase; margin-bottom: 5px; }
+        .modal-skills-box { max-width: 800px; margin: 20px auto 0 auto; text-align: left; width: 100%; }
+        .m-skills-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .m-skill-tag { background: orange; color: black; font-weight: bold; padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+        .portfolio-btn { display: inline-block; background: transparent; color: orange; border: 2px solid orange; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-header"><h1>Freelancer <span>Dashboard</span></h1></div>
+
+    <div class="freelancer-grid">
+        {% for f in freelancers %}
+        <div class="card">
+            <div class="banner-box">{% if f.banner_pic %}<img src="{{ f.banner_pic.url }}" alt="Banner">{% endif %}</div>
+            <div class="img-wrapper">
+                {% if f.profile_pic %}<img src="{{ f.profile_pic.url }}" alt="Profile">
+                {% else %}<img src="https://via.placeholder.com/150/orange/111?text=No+Pic" alt="No Profile">{% endif %}
+            </div>
+            <div class="details">
+                <h3>{{ f.name }}</h3>
+                <p>{{ f.role }}</p>
+                <div class="skills-section"><span class="s-tag">{{ f.skills }}</span></div>
+                
+                <div class="timing-chip"><i class="material-icons" style="font-size:14px; vertical-align:middle;">schedule</i> {{ f.available_timing }}</div>
+                
+                <div class="btn-action-group">
+                    <button class="view-btn" 
+                            data-name="{{ f.name }}" data-role="{{ f.role }}"
+                            data-exp="{{ f.experience }}" data-timing="{{ f.available_timing }}" data-skills="{{ f.skills }}"
+                            data-portfolio="{{ f.portfolio|default:'' }}"
+                            data-banner="{% if f.banner_pic %}{{ f.banner_pic.url }}{% endif %}"
+                            data-profile="{% if f.profile_pic %}{{ f.profile_pic.url }}{% else %}https://via.placeholder.com/150/orange/111?text=No+Pic{% endif %}"
+                            onclick="openProfileModal(this)">
+                        VIEW PROFILE
+                    </button>
+                    <a href="{% url 'owlytics_chat_page' %}?name={{ f.name|urlencode }}" class="ask-chat-btn">
+                        <i class="material-icons">chat</i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-box">
+            <div class="close-modal" onclick="closeProfileModal()">&times;</div>
+            <div class="modal-body">
+                <div class="modal-banner" id="modalBanner"><img id="m_banner" src=""></div>
+                <div class="modal-profile-wrapper"><img id="m_profile" src=""></div>
+                <div class="modal-info">
+                    <h2 id="m_name"></h2>
+                    <div class="m-role" id="m_role"></div>
+                    <div class="modal-skills-box">
+                        <h4>Skills & Expertise</h4>
+                        <div class="m-skills-list" id="m_skills"></div>
+                    </div>
+                    <div class="profile-details-grid">
+                        <div class="detail-item"><strong>Experience Level</strong><span id="m_exp"></span></div>
+                        <div class="detail-item"><strong>Available Timing</strong><span id="m_timing" style="color: orange; font-weight:bold;"></span></div>
+                    </div>
+                    <a href="#" id="m_portfolio" target="_blank" class="portfolio-btn">Visit Portfolio Website</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openProfileModal(el) {
+            $('#m_name').text($(el).data('name')); $('#m_role').text($(el).data('role'));
+            $('#m_exp').text($(el).data('exp')); $('#m_timing').text($(el).data('timing')); 
+            $('#m_profile').attr('src', $(el).data('profile'));
+            if($(el).data('banner')) { $('#m_banner').attr('src', $(el).data('banner')).show(); } else { $('#m_banner').hide(); }
+            if($(el).data('portfolio')) { $('#m_portfolio').attr('href', $(el).data('portfolio')).show(); } else { $('#m_portfolio').hide(); }
+            $('#m_skills').empty();
+            let sk = $(el).data('skills').split(',');
+            sk.forEach(s => { if(s.trim()) $('#m_skills').append(`<span class="m-skill-tag">${s.trim()}</span>`); });
+            $('#profileModal').css('display', 'flex');
+        }
+        function closeProfileModal() { $('#profileModal').css('display', 'none'); }
+    </script>
+</body>
+</html>

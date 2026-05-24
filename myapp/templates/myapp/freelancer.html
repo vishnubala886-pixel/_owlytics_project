@@ -1,0 +1,193 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freelancer Registration | OWLYTICS</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #111; }
+        .parent { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 40px 20px; background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1350&q=80'); background-size: cover; background-position: center; background-attachment: fixed; }
+        .child { width: 100%; max-width: 850px; color: orange; text-align: center; border: 1px solid #333; padding: 35px; border-radius: 15px; background: rgba(15, 15, 15, 0.95); box-shadow: 0px 10px 40px rgba(0, 0, 0, 0.8); }
+        .child span { color: wheat; }
+        .child h2 { font-size: 40px; margin-bottom: 10px; }
+        .child h4 { font-size: 18px; margin-bottom: 30px; color: #888; }
+        .form-section { text-align: left; margin-bottom: 30px; }
+        .form-section h3 { color: orange; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px; }
+        label { display: block; color: wheat; margin-bottom: 8px; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #444; border-radius: 5px; background: #222; color: white; outline: none; }
+        input:focus, select:focus { border-color: orange; }
+        
+        .preview-container { margin-bottom: 25px; text-align: center; position: relative; }
+        #bannerPreview { width: 100%; height: 120px; background: #222; border-radius: 10px; border: 1px dashed #444; overflow: hidden; margin-bottom: -40px; }
+        #bannerPreview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        #imagePreview { width: 90px; height: 90px; border-radius: 50%; background: #333; border: 3px solid #111; margin: 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; z-index: 2; }
+        #imagePreview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        
+        /* Skills Layout */
+        .skills-category-title { color: #888; font-size: 12px; margin: 15px 0 10px 0; text-transform: uppercase; letter-spacing: 1px; }
+        .skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .skill-item { background: #222; padding: 10px; border-radius: 5px; font-size: 12px; display: flex; align-items: center; color: wheat; border: 1px solid #333; }
+        .skill-item input { margin-right: 10px; cursor: pointer; width: auto; margin-bottom: 0; }
+        
+        .submit-btn { background: orange; color: #111; width: 100%; padding: 16px; border: none; border-radius: 5px; font-weight: bold; font-size: 18px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .submit-btn:hover:not(:disabled) { background: wheat; transform: translateY(-2px); }
+        .dashboard-btn { display: inline-block; width: 100%; padding: 15px; background: transparent; color: orange; text-decoration: none; border: 1px solid orange; border-radius: 5px; font-weight: bold; font-size: 16px; transition: 0.3s; text-transform: uppercase; margin-top: 15px; text-align: center; }
+        .dashboard-btn:hover { background: rgba(255, 165, 0, 0.1); color: wheat; border-color: wheat; }
+    </style>
+</head>
+
+<body>
+    <div class="parent">
+        <div class="child" id="formContainer">
+            <h2>Freelancer <span>Portal</span></h2>
+            <h4>Build your career <span>with us</span></h4>
+
+            <form id="freelancerForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="form-section">
+                    <h3>Profile <span>Appearance</span></h3>
+                    <div class="preview-container">
+                        <div id="bannerPreview"><p style="color:#555; padding-top:40px;">Banner Preview</p></div>
+                        <div id="imagePreview"><i class="material-icons" style="color: #444;">account_circle</i></div>
+                    </div>
+                    <label>Banner Image (Cover Photo)</label>
+                    <input type="file" id="fbanner_pic" name="banner_pic" accept="image/*">
+                    <label>Profile Picture</label>
+                    <input type="file" id="fprofile_pic" name="profile_pic" accept="image/*">
+                </div>
+
+                <div class="form-section">
+                    <h3>Personal <span>Details</span></h3>
+                    <label>Full Name</label>
+                    <input type="text" id="fname" placeholder="Enter your full name" required>
+
+                    <label>Email Address</label>
+                    <input type="email" id="femail" placeholder="name@example.com" required>
+
+                    <label>Contact Number (Admin Use Only)</label>
+                    <input type="text" id="fphone" placeholder="e.g. +91 98765 43210" required>
+
+                    <label>Portfolio Link</label>
+                    <input type="url" id="fportfolio" placeholder="https://yourportfolio.com or Drive link">
+                </div>
+
+                <div class="form-section">
+                    <h3>Professional <span>Skills</span></h3>
+                    <label>Primary Role</label>
+                    <select id="frole">
+                        <option value="Full Stack Developer">Full Stack Developer</option>
+                        <option value="UI/UX Designer">UI/UX Designer</option>
+                        <option value="Digital Marketer">Digital Marketer</option>
+                        <option value="Data Analyst">Data Analyst</option>
+                    </select>
+
+                    <p class="skills-category-title">Full Stack Development</p>
+                    <div class="skills-grid">
+                        <div class="skill-item"><input type="checkbox" name="skills" value="HTML5/CSS3/JS"> HTML5 / CSS3 / JS</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="React/Next.js"> React / Next.js</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Angular/Vue"> Angular / Vue</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Python/Django"> Python / Django</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Node.js/Express"> Node.js / Express</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="PHP/Laravel"> PHP / Laravel</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="MySQL/PostgreSQL"> MySQL / PostgreSQL</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="MongoDB/Firebase"> MongoDB / Firebase</div>
+                    </div>
+
+                    <p class="skills-category-title">UI & UX Design</p>
+                    <div class="skills-grid">
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Figma"> Figma</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="AdobeXD"> Adobe XD</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Wireframing"> Wireframing</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="UserResearch"> User Research</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Photoshop"> Photoshop</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Illustrator"> Illustrator</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="ResponsiveDesign"> Responsive Design</div>
+                    </div>
+
+                    <p class="skills-category-title">Digital Marketing</p>
+                    <div class="skills-grid">
+                        <div class="skill-item"><input type="checkbox" name="skills" value="SEO"> SEO</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="SMM"> Social Media (SMM)</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="SEM"> Google Ads (SEM)</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="ContentWriting"> Content Writing</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="EmailMarketing"> Email Marketing</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="GoogleAnalytics"> Google Analytics</div>
+                    </div>
+
+                    <p class="skills-category-title">Extra & Soft Skills</p>
+                    <div class="skills-grid">
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Git/GitHub"> Git / GitHub</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="AWS/Cloud"> AWS / Cloud</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Docker"> Docker</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="AIPromptEng"> AI Prompt Eng.</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="VideoEditing"> Video Editing</div>
+                        <div class="skill-item"><input type="checkbox" name="skills" value="Communication"> Communication</div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Work <span>Preference</span></h3>
+                    <label>Experience Level</label>
+                    <select id="fexp">
+                        <option value="Entry Level">Entry Level (0-2 Years)</option>
+                        <option value="Mid Level">Mid Level (2-5 Years)</option>
+                        <option value="Senior Level">Senior Level (5+ Years)</option>
+                    </select>
+
+                    <label>Available Timing</label>
+                    <select id="ftiming">
+                        <option value="Morning (09:00 AM - 01:00 PM)">Morning (09:00 AM - 01:00 PM)</option>
+                        <option value="Afternoon (01:00 PM - 05:00 PM)">Afternoon (01:00 PM - 05:00 PM)</option>
+                        <option value="Evening (05:00 PM - 09:00 PM)">Evening (05:00 PM - 09:00 PM)</option>
+                        <option value="Night (09:00 PM - 02:00 AM)">Night (09:00 PM - 02:00 AM)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="submit-btn">Register Now</button>
+                <a href="{% url 'freelancers_dashboard' %}" class="dashboard-btn">Go to Dashboard</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        $('#fbanner_pic').on('change', function () { const file = this.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(e) { $('#bannerPreview').html(`<img src="${e.target.result}">`); }; reader.readAsDataURL(file); } });
+        $('#fprofile_pic').on('change', function () { const file = this.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(e) { $('#imagePreview').html(`<img src="${e.target.result}">`); }; reader.readAsDataURL(file); } });
+
+        $('#freelancerForm').on('submit', function (e) {
+            e.preventDefault();
+            let btn = $('.submit-btn'); btn.text('Processing...').prop('disabled', true);
+            let formData = new FormData();
+            formData.append('name', $('#fname').val());
+            formData.append('email', $('#femail').val());
+            formData.append('phone_number', $('#fphone').val());
+            formData.append('portfolio', $('#fportfolio').val());
+            formData.append('role', $('#frole').val());
+            formData.append('experience', $('#fexp').val());
+            formData.append('available_timing', $('#ftiming').val());
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            if ($('#fprofile_pic')[0].files[0]) formData.append('profile_pic', $('#fprofile_pic')[0].files[0]);
+            if ($('#fbanner_pic')[0].files[0]) formData.append('banner_pic', $('#fbanner_pic')[0].files[0]);
+            
+            let selectedSkills = [];
+            $("input[name='skills']:checked").each(function () { selectedSkills.push($(this).val()); });
+            formData.append('skills', selectedSkills.join(', '));
+
+            $.ajax({
+                type: 'POST', url: "{% url 'freelancer_register' %}", data: formData, processData: false, contentType: false,
+                success: function (response) {
+                    if (response.status === 'success') { $('#formContainer').html(`<div style="padding:40px;"><h2 style="color:orange;">Registration Successful!</h2><br><a href="{% url 'freelancers_dashboard' %}" class="dashboard-btn">Go to Dashboard</a></div>`); }
+                    else { alert("Error: " + response.message); btn.text('Register Now').prop('disabled', false); }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
